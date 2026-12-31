@@ -1,0 +1,41 @@
+version: "3.5"
+
+services:
+  {{podfetch_fr_app_name}}:
+    image: samuel19982/podfetch:v5.3.2
+    user: "{{podfetch_uid}}:{{podfetch_gid}}"
+    networks:
+      - {{traefik_network_name}}
+      - {{podfetch_fr_network_name}}
+    volumes:
+      - /home/{{ansible_user}}/podfetch-fr/db:/app/db
+      - "/media/Emby/Podcasts/French Podcasts:/app/podcasts"
+    environment:
+      - TZ={{default_timezone}}
+      - POLLING_INTERVAL=60
+      - DATABASE_URL=sqlite:///app/db/podcast.db
+    deploy:
+      resources:
+        limits:
+          memory: {{podfetch_fr_memory_limit}}
+        reservations:
+          memory: {{podfetch_fr_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{podfetch_fr_app_name}}.rule=Host(`{{podfetch_fr_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{podfetch_fr_app_name}}.loadbalancer.server.port={{podfetch_fr_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{podfetch_fr_app_name}}.tls=true"
+        - "traefik.http.routers.{{podfetch_fr_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+
+
+networks:
+  {{podfetch_fr_network_name}}:
+    driver: overlay
+    attachable: true
+    name: {{podfetch_fr_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}

@@ -1,0 +1,127 @@
+version: "3.5"
+
+
+services:
+  {{n8n_db_app_name}}:
+    image: postgres:16-alpine
+    networks:
+      - {{n8n_network_name}}
+    volumes:
+      - {{n8n_db_volume_name}}:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=n8n
+      - POSTGRES_PASSWORD={{N8N_DATABASE_PASS}}
+      - POSTGRES_DB=n8n
+      - TZ={{default_timezone}}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: {{n8n_db_memory_limit}}
+        reservations:
+          memory: {{n8n_db_memory_reservation}}
+
+  {{n8n_app_name}}:
+    image: n8nio/n8n:2.39.0
+    networks:
+      - {{traefik_network_name}}
+      - {{n8n_network_name}}
+    ports:
+      - "{{app_default_port}}"
+    volumes:
+      - {{n8n_volume_name}}:/home/node/.n8n
+    depends_on:
+      - {{n8n_db_app_name}}
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST={{n8n_db_app_name}}
+      - DB_POSTGRESDB_PORT=5432
+      - DB_POSTGRESDB_DATABASE=n8n
+      - DB_POSTGRESDB_USER=n8n
+      - DB_POSTGRESDB_PASSWORD={{N8N_DATABASE_PASS}}
+      - N8N_HOST={{n8n_app_name}}.{{app_swarm_domain_name}}
+      - N8N_PORT={{n8n_target_port}}
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://{{n8n_app_name}}.{{app_swarm_domain_name}}/
+      - GENERIC_TIMEZONE={{default_timezone}}
+      - TZ={{default_timezone}}
+      # The "Evening Journal (Telegram)" workflow polls the bot with getUpdates:
+      # n8n isn't reachable from the internet, so a Telegram webhook can't work,
+      # and the bot token belongs in the URL, where no n8n credential can go.
+      # Workflows read it as $env.TELEGRAM_BOT_TOKEN.
+      - TELEGRAM_BOT_TOKEN={{ TELEGRAM_BOT_TOKEN | default('') }}
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+    deploy:
+      resources:
+        limits:
+          memory: {{n8n_memory_limit}}
+        reservations:
+          memory: {{n8n_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{n8n_app_name}}.rule=Host(`{{n8n_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{n8n_app_name}}.loadbalancer.server.port={{n8n_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{n8n_app_name}}.tls=true"
+        - "traefik.http.routers.{{n8n_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+
+  {{n8n_mcp_app_name}}:
+    image: ghcr.io/czlonkowski/n8n-mcp:2.108.0
+    networks:
+      - {{traefik_network_name}}
+      - {{n8n_network_name}}
+    ports:
+      - "{{app_default_port}}"
+    depends_on:
+      - {{n8n_app_name}}
+    environment:
+      - NODE_ENV=production
+      - N8N_MODE=true
+      - MCP_MODE=http
+      - TRUST_PROXY=1
+      - PORT={{n8n_mcp_target_port}}
+      - N8N_API_URL=http://{{n8n_app_name}}:{{n8n_target_port}}
+      - N8N_API_KEY={{N8N_MCP_API_KEY}}
+      - MCP_AUTH_TOKEN={{N8N_MCP_AUTH_TOKEN}}
+      - AUTH_TOKEN={{N8N_MCP_AUTH_TOKEN}}
+      - LOG_LEVEL=info
+      - WEBHOOK_SECURITY_MODE=permissive
+      - TZ={{default_timezone}}
+    deploy:
+      resources:
+        limits:
+          memory: {{n8n_mcp_memory_limit}}
+        reservations:
+          memory: {{n8n_mcp_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{n8n_mcp_app_name}}.rule=Host(`{{n8n_mcp_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{n8n_mcp_app_name}}.loadbalancer.server.port={{n8n_mcp_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{n8n_mcp_app_name}}.tls=true"
+        - "traefik.http.routers.{{n8n_mcp_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+
+networks:
+  {{n8n_network_name}}:
+    driver: overlay
+    attachable: true
+    name: {{n8n_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+
+volumes:
+  {{n8n_volume_name}}:
+    driver: {{filesystem_driver}}
+    name: {{n8n_volume_name}}
+  {{n8n_db_volume_name}}:
+    driver: {{filesystem_driver}}
+    name: {{n8n_db_volume_name}}

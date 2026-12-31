@@ -1,0 +1,55 @@
+version: "3.5"
+
+
+services:
+  {{photoprism_app_name}}:
+    image: photoprism/photoprism:251130
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+    networks:
+      - {{traefik_network_name}}
+      - {{photoprism_network_name}}
+    volumes:
+      - {{photoprism_volume_name}}:/photoprism/storage
+      - /media/Emby/Photos:/photoprism/originals # Media directory
+    environment:
+      - TZ={{default_timezone}}
+      - PUID=1000
+      - PGID=1000
+      - PHOTOPRISM_ADMIN_PASSWORD={{PHOTOPRISM_ADMIN_PASSWORD}}
+      - PHOTOPRISM_INDEX_SCHEDULE=@every 3h
+      - PHOTOPRISM_INDEX_WORKERS=2  
+      - PHOTOPRISM_AUTO_INDEX=300
+    # Healthcheck comes from the image (photoprism status)
+    deploy:
+      resources:
+        limits:
+          memory: {{photoprism_memory_limit}}
+        reservations:
+          memory: {{photoprism_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{photoprism_app_name}}.rule=Host(`{{photoprism_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{photoprism_app_name}}.loadbalancer.server.port={{photoprism_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{photoprism_app_name}}.tls=true"
+        - "traefik.http.routers.{{photoprism_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+ 
+
+
+
+networks:
+  {{photoprism_network_name}}:
+    driver: overlay 
+    attachable: true
+    name: {{photoprism_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+
+volumes: 
+  {{photoprism_volume_name}}:
+    driver: {{filesystem_driver}}

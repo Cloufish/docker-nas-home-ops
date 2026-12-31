@@ -1,0 +1,47 @@
+version: "3.5"
+
+services:
+  {{cloudflared_app_name}}:
+    image: cloudflare/cloudflared:2026.12.2
+    networks:
+      - {{traefik_network_name}}
+      - {{cloudflared_network_name}}
+    command: tunnel run
+    environment:
+      - TUNNEL_TOKEN={{CLOUDFLARED_TOKEN}}
+    deploy:
+      resources:
+        limits:
+          memory: {{cloudflared_memory_limit}}
+        reservations:
+          memory: {{cloudflared_memory_reservation}}
+      replicas: 2
+{% if CLOUDFLARED_WARP_TOKEN is defined %}
+
+  # Connector for a second tunnel, in a separate Cloudflare account.
+  {{cloudflared_app_name}}-warp:
+    image: cloudflare/cloudflared:2026.12.2
+    networks:
+      - {{cloudflared_network_name}}
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN={{CLOUDFLARED_WARP_TOKEN}}
+    deploy:
+      resources:
+        limits:
+          memory: {{cloudflared_memory_limit}}
+        reservations:
+          memory: {{cloudflared_memory_reservation}}
+      replicas: 2
+{% endif %}
+
+networks:
+  {{cloudflared_network_name}}:
+    driver: overlay
+    attachable: true
+    name: {{cloudflared_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+
+

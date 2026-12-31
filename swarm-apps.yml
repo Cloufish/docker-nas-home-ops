@@ -1,0 +1,455 @@
+---
+# - hosts: swarm_managers
+#   tags: code
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: code
+
+# - hosts: swarm_managers
+#   tags: gitea
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: gitea
+
+# - hosts: swarm_managers
+#   tags: cargo-cacher
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: cargo-cacher
+
+# - hosts: swarm_managers
+#   tags: anki-server
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: anki-server
+
+- hosts: swarm_managers
+  tags: duplicati
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: duplicati
+
+# - hosts: swarm_managers
+#   tags: devdocs
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: devdocs
+
+# - hosts: swarm_managers
+#   tags: heimdall
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: heimdall
+
+# - hosts: swarm_managers
+#   tags: libre-translate
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: libre-translate
+
+# - hosts: swarm_managers
+#   tags: vikunja
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: vikunja
+
+# - hosts: swarm_managers
+#   tags: cargo-cacher-std
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: install-cargo-cacher
+# Disabled because of lack of lsqlite3 errors (build-essential present)
+
+- hosts: swarm_managers
+  tags: syncthing
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: syncthing
+
+# - hosts: swarm_managers
+#   tags: dsomm
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: dsomm
+
+# - hosts: swarm_managers
+#   tags: composerize
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: composerize
+
+# - hosts: swarm_managers
+#   tags: kuma
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#        name: kuma
+
+- hosts: swarm_managers
+  tags: vaultwarden
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: vaultwarden
+
+# - hosts: swarm_managers
+#   tags: calibre
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: calibre
+
+# - hosts: swarm_managers
+#   tags: nextcloud
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: nextcloud
+
+# - hosts: swarm_managers
+#   tags: onlyoffice
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#
+#     - import_role:
+#         name: onlyoffice
+
+# - hosts: swarm_managers
+#   tags: homer
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#
+#     - import_role:
+#         name: homer
+
+# - hosts: swarm_managers
+#   tags: rust-book
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: rust-book
+
+# - hosts: swarm_managers
+#   tags: rust-discovery
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: rust-discovery
+
+# - hosts: swarm_managers
+#   tags: rust-embedded
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: rust-embedded
+
+# - hosts: swarm_managers
+#   tags: rust-esp
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: rust-esp
+
+# - hosts: swarm_managers
+#   tags: rust-example
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: rust-example
+
+# - hosts: swarm_managers
+#   tags: rust-nomicon
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: rust-nomicon
+
+# - hosts: swarm_managers
+#   tags: rust-async
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: rust-async
+
+# - hosts: swarm_managers
+#   tags: rust-os
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: rust-os
+
+# - hosts: swarm_managers
+#   tags: emby
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: emby
+
+- hosts: swarm_managers
+  tags: jellyfin
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: jellyfin
+
+# - hosts: swarm_managers
+#   tags: nextcloud
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: nextcloud
+
+# - hosts: swarm_managers
+#   tags: browsh
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: browsh
+
+# - hosts: swarm_managers
+#   tags: searxng
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: searxng
+
+# - hosts: swarm_managers
+#   tags: truenas-docs
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - import_role:
+#         name: truenas-docs
+
+# - hosts: swarm_managers
+#   tags: gitea-docs
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.import_role:
+#         name: gitea-docs
+
+- hosts: swarm_managers
+  tags: k8s-docs
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: k8s-docs
+
+# - hosts: swarm_managers
+#   tags: traefik-docs
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.import_role:
+#         name: traefik-docs
+
+# - hosts: swarm_managers:k8s_control_planes
+#   tags: gitea-runner
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: gitea-runner
+
+- hosts: swarm_managers
+  tags: podfetch-de
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: podfetch-de
+
+- hosts: swarm_managers
+  tags: podfetch-fr
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: podfetch-fr
+
+- hosts: swarm_managers
+  tags: audiobookshelf
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.import_role:
+        name: audiobookshelf
+
+# - hosts: swarm_managers
+#   tags: languagetool
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: languagetool
+
+# - hosts: swarm_managers
+#   tags: whatsupdocker
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: whatsupdocker
+
+# - hosts: swarm_managers
+#   tags: chatgpt
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: chatgpt
+
+- hosts: swarm_managers
+  tags: photoprism
+  tasks:
+    - include_vars: "{{ playbook_dir }}/config.yml"
+    - include_vars: "{{ playbook_dir }}/secrets.yml"
+    - import_role:
+        name: photoprism
+
+- hosts: swarm_managers
+  tags: tandoor
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: tandoor
+
+# - hosts: swarm_managers
+#   tags: prometheus-docs
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: prometheus-docs
+
+# - hosts: swarm_managers
+#   tags: grapl
+#   tasks:
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+#     - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - ansible.builtin.import_role:
+#         name: grapl
+
+# - hosts: swarm_managers
+#   tags: traefik-demo
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: traefik-demo
+
+# - hosts: swarm_managers
+#   tags: navidrome
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: navidrome
+
+# - hosts: swarm_managers
+#   tags: karaoke-eternal
+#   tasks:
+#     - include_vars: "{{ playbook_dir }}/config.yml"
+#     - include_vars: "{{ playbook_dir }}/secrets.yml"
+#     - import_role:
+#         name: karaoke-eternal
+
+- hosts: swarm_managers
+  tags: cloudflared
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: cloudflared
+
+- hosts: swarm_managers
+  tags: n8n
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: n8n
+
+- hosts: swarm_managers
+  tags: alloy
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: alloy
+
+- hosts: swarm_managers
+  tags: node-exporter
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: node-exporter
+
+- hosts: swarm_managers
+  tags: cadvisor
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: cadvisor
+
+- hosts: swarm_managers
+  tags: music-assistant
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: music-assistant
+
+- hosts: swarm_managers
+  tags: docker-socket-proxy
+  tasks:
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/config.yml"
+    - ansible.builtin.include_vars: "{{ playbook_dir }}/secrets.yml"
+    - ansible.builtin.import_role:
+        name: docker-socket-proxy

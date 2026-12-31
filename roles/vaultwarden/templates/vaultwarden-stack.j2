@@ -1,0 +1,50 @@
+version: "3.5"
+
+
+services:
+  {{vaultwarden_app_name}}:
+    image: vaultwarden/server:1.38.0
+    networks:
+      - {{traefik_network_name}}
+      - {{vaultwarden_network_name}}
+    ports:
+      - "{{app_default_port}}"
+    volumes:
+      - {{vaultwarden_volume_name}}:/data/
+    environment:
+      - TZ={{default_timezone}}
+      - DOMAIN=https://{{vaultwarden_app_name}}.{{app_swarm_domain_name}}
+      # No new accounts: existing ones keep working. To add one, set both to
+      # true for the setup, then back to false.
+      - SIGNUPS_ALLOWED=false
+      - INVITATIONS_ALLOWED=false
+      - SHOW_PASSWORD_HINT=false
+    # Healthcheck comes from the image (/healthcheck.sh)
+    deploy:
+      resources:
+        limits:
+          memory: {{vaultwarden_memory_limit}}
+        reservations:
+          memory: {{vaultwarden_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{vaultwarden_app_name}}.rule=Host(`{{vaultwarden_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{vaultwarden_app_name}}.loadbalancer.server.port={{vaultwarden_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{vaultwarden_app_name}}.tls=true"
+        - "traefik.http.routers.{{vaultwarden_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+
+networks:
+  {{vaultwarden_network_name}}:
+    driver: overlay 
+    attachable: true
+    name: {{vaultwarden_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+
+volumes: 
+  {{vaultwarden_volume_name}}:
+    driver: {{filesystem_driver}} 

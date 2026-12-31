@@ -1,0 +1,64 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":enablePreCommit"
+  ],
+
+  "automerge": false,
+  "automergeType": "pr",
+  "platformAutomerge": true,
+
+  "docker-compose": {
+    "managerFilePatterns": [
+      "/(^|/)docker-compose\\.ya?ml$/",
+      "/(^|/).*\\.j2$/"
+    ]
+  },
+
+  "packageRules": [
+    {
+      "description": "Minor and patch updates (and digest pins) merge themselves once CI passes; major updates wait for a manual merge, since they are the ones that bring breaking changes",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Major updates get a label so they stand out in the PR list",
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["major-update"]
+    },
+    {
+      "description": "Minor and patch image updates merge themselves and GitOps deploys them within 15 min, so wait until a release has been out for 3 days: broken releases are usually pulled or patched by then",
+      "matchDatasources": ["docker"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Hijacked action releases are usually found within days, so wait a week",
+      "matchManagers": ["github-actions"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "A version tag that moves to another commit is what a hijacked action looks like, so never merge that unseen",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["digest"],
+      "automerge": false
+    },
+    {
+      "description": "PodFetch 6.0.x crash-loops on its sqlite migration (SamTV12345/PodFetch#2427). Remove once a fixed release is out.",
+      "matchPackageNames": ["samuel19982/podfetch"],
+      "allowedVersions": "<6"
+    }
+  ],
+
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "gitleaks version installed by the leaked-secrets workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/leaked-secrets\\.yaml$/"],
+      "matchStrings": ["GITLEAKS_VERSION:\\s*(?<currentValue>v[\\d.]+)"],
+      "depNameTemplate": "gitleaks/gitleaks",
+      "datasourceTemplate": "github-releases"
+    }
+  ]
+}

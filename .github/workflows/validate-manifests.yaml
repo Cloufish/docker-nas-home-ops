@@ -1,0 +1,66 @@
+---
+name: validate-manifests
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer commit on a pull request makes the running validation outdated
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# One job for all checks: GitHub bills every job as at least a full minute, and most of these take
+# seconds. `!cancelled()` runs the later checks even when an earlier one failed.
+jobs:
+  validate:
+    name: validate plays and stacks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"  # ansible-core does not support 3.15 yet
+          cache: pip
+          cache-dependency-path: .github/requirements-ci.txt
+      - name: Install ansible tooling
+        run: |
+          pip install -r .github/requirements-ci.txt
+          ansible-galaxy collection install -r requirements.yml
+      - name: Check plays and roles match
+        run: python .github/scripts/check-plays.py
+      - name: Syntax-check playbook
+        if: ${{ !cancelled() }}
+        run: ansible-playbook -i localhost, --syntax-check swarm-apps.yml
+      - name: Run ansible-lint
+        if: ${{ !cancelled() }}
+        run: ansible-lint --offline
+      # After ansible-lint, which would otherwise also lint rendered-stacks
+      - name: Setup docker compose
+        if: ${{ !cancelled() }}
+        uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a  # v2.4.0
+        with:
+          version: v5.8.1  # needs --no-env-resolution support
+      - name: Render stack templates
+        if: ${{ !cancelled() }}
+        run: python .github/scripts/render-stacks.py rendered-stacks
+      - name: Validate rendered stacks with docker compose
+        if: ${{ !cancelled() }}
+        run: |
+          fail=0
+          for f in rendered-stacks/*.yml; do
+            if ! docker compose -f "$f" config -q --no-env-resolution; then
+              echo "::error::$f is not a valid compose file"
+              fail=1
+            fi
+          done
+          exit "$fail"

@@ -1,0 +1,59 @@
+---
+- name: Verify stacks directory exists (on first swarm node)
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/stacks"
+    state: directory
+    mode: "0700"
+
+- name: Verify books directory exists (on first swarm node)
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/books/"
+    state: directory
+
+# - name: Ensure the book repository is cloned and up-to-date
+#   ansible.builtin.git:
+#     repo: "{{ k8s_docs_git_repo }}"
+#     update: true
+#     clone: true
+#     dest: "/home/{{ ansible_user }}/books/{{ k8s_docs_app_name }}"
+
+# YOU NEED TO MANUALLY DO make container-build
+
+# - name: Check if npm and git and go are present
+#   become: true
+#   become_method: sudo
+#   apt:
+#     pkg:
+#       - git
+#       - npm
+#       - golang-go
+#       - hugo
+#       - make
+#     state: present
+#     update_cache: yes
+
+# - name: Prepare docs
+#   ansible.builtin.shell: make module-init
+#   args:
+#     chdir: "/home/{{ansible_user}}/books/{{k8s_docs_app_name}}"
+
+# - name: Build container with timeout (no TTY)
+#   ansible.builtin.shell: "timeout 90 make container-build"
+#   args:
+#     chdir: "/home/{{ansible_user}}/books/{{k8s_docs_app_name}}"
+#   environment:
+#     DOCKER_BUILDKIT: 1  # Optional: Enables Docker BuildKit if needed
+
+- name: Create docker-compose stack file (on first swarm node)
+  ansible.builtin.template:
+    src: "{{ k8s_docs_app_name }}-stack.j2"
+    dest: "/home/{{ ansible_user }}/stacks/{{ k8s_docs_app_name }}-stack.yml"
+    mode: "0600"
+
+- name: Deploy stack from a compose file (on first swarm node)
+  when: inventory_hostname == groups['swarm_managers'][0]
+  community.docker.docker_stack:
+    state: present
+    name: "{{ k8s_docs_app_name }}"
+    compose:
+      - "/home/{{ ansible_user }}/stacks/{{ k8s_docs_app_name }}-stack.yml"

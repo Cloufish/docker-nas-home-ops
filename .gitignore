@@ -1,0 +1,12 @@
+# Keys and decrypted files: see .github/scripts/check-secrets.py
+.vault_pass*
+.vault-pass*
+vault_pass*
+*.pem
+*.key
+.env
+*.decrypted*
+
+# Written by .github/scripts/render-stacks.py
+rendered-stacks/
+__pycache__/

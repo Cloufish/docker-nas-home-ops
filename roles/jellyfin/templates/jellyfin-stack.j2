@@ -1,0 +1,81 @@
+version: "3.8"  # tmpfs size needs 3.6+
+
+
+services:
+  {{jellyfin_app_name}}:
+    image: linuxserver/jellyfin:10.11.11
+    #runtime: nvidia # You need Nvidia Container Toolkit installed
+    # group_add:
+    #   - '105' # The ID of GPU
+    #devices:
+    #  - /dev/dri/card0:/dev/dri/card0
+    networks:
+      - {{traefik_network_name}}
+      - {{jellyfin_network_name}}
+      - {{cloudflared_network_name}}
+    volumes:
+      - {{jellyfin_volume_name}}:/config
+      - /home/swarm/jellyfin/cache:/cache
+      - /media/Emby/Movies:/mnt/movies # Media directory
+      - /media/Emby/TV_Series:/mnt/tvseries # Media directory
+      - /media/Emby/Audiobooks:/mnt/audiobooks:ro # Media directory
+      - /media/Emby/Muzyka:/mnt/music:ro # Media directory
+      - /media/Immersion/:/mnt/immersion:ro # Media directory
+      # Transcodes get their own size-capped space in RAM, so they can never fill the VM disk.
+      # It counts against jellyfin_memory_limit, which leaves room for it.
+      - type: tmpfs
+        target: /config/cache/transcodes
+        tmpfs:
+          size: 3221225472  # 3 GB
+      # Runs as root before Jellyfin starts and makes the tmpfs above writable for it
+      - /home/{{ansible_user}}/jellyfin/custom-cont-init.d:/custom-cont-init.d:ro
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ={{default_timezone}}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,video,utility,display
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:{{jellyfin_target_port}}/health || exit 1"]
+      interval: {{healthcheck_interval}}
+      timeout: {{healthcheck_timeout}}
+      retries: {{healthcheck_retries}}
+      start_period: 120s
+    deploy:
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{jellyfin_app_name}}.rule=Host(`{{jellyfin_app_name}}.{{app_swarm_domain_name}}`) || Host(`{{jellyfin_app_name}}.cloufish.xyz`)"
+        - "traefik.http.services.{{jellyfin_app_name}}.loadbalancer.server.port={{jellyfin_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{jellyfin_app_name}}.tls=true"
+        - "traefik.http.routers.{{jellyfin_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+      resources:
+        limits:
+          memory: {{jellyfin_memory_limit}}
+        reservations:
+          memory: {{jellyfin_memory_reservation}}
+          generic_resources:
+            - discrete_resource_spec:
+                kind: "NVIDIA-GPU"
+                value: 1
+ 
+
+
+networks:
+  {{jellyfin_network_name}}:
+    driver: overlay 
+    attachable: true
+    name: {{jellyfin_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+  {{cloudflared_network_name}}:
+    external: true
+
+volumes: 
+  {{jellyfin_volume_name}}:
+    driver: {{filesystem_driver}} 
+
+

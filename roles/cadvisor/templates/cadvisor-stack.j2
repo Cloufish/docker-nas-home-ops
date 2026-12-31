@@ -1,0 +1,33 @@
+version: "3.5"
+
+
+services:
+  {{cadvisor_app_name}}:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    command:
+      - --port={{cadvisor_port}}
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      # Keep only the labels needed to tell Swarm services apart
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.stack.namespace,com.docker.swarm.service.name,com.docker.swarm.task.name
+    networks:
+      - hostnet  # host network, reachable at <node>:{{cadvisor_port}}
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    deploy:
+      mode: global  # one exporter per node
+      resources:
+        limits:
+          memory: {{cadvisor_memory_limit}}
+        reservations:
+          memory: {{cadvisor_memory_reservation}}
+
+networks:
+  hostnet:
+    external: true
+    name: host

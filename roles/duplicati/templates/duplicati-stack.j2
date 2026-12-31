@@ -1,0 +1,50 @@
+version: "3.5"
+
+
+services:
+  {{duplicati_app_name}}:
+    image: linuxserver/duplicati:2.4.1
+    networks:
+      - {{traefik_network_name}}
+      - {{duplicati_network_name}}
+    volumes:
+      - {{duplicati_data_volume_name}}:/config
+      - /media/Backup-TrueNAS:/source/Backup-TrueNAS
+      - /var/lib/docker/volumes/:/source/docker-volumes:ro
+    environment:
+      - PUID=0
+      - PGID=0
+      - TZ={{default_timezone}}
+      - DUPLICATI__WEBSERVICE_PASSWORD={{DUPLICATI_PASSWORD}}
+      - SETTINGS_ENCRYPTION_KEY={{DUPLICATI_DB_ENCRYPTION_KEY}}
+    deploy:
+      resources:
+        limits:
+          memory: {{duplicati_memory_limit}}
+        reservations:
+          memory: {{duplicati_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{duplicati_app_name}}.rule=Host(`{{duplicati_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{duplicati_app_name}}.loadbalancer.server.port={{duplicati_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{duplicati_app_name}}.tls=true"
+        - "traefik.http.routers.{{duplicati_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+ 
+
+
+networks:
+  {{duplicati_network_name}}:
+    driver: overlay 
+    attachable: true
+    name: {{duplicati_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+
+volumes: 
+  {{duplicati_data_volume_name}}:
+    driver: {{filesystem_driver}} 
+

@@ -1,0 +1,66 @@
+version: "3.5"
+services:
+  {{tandoor_db_app_name}}:
+    restart: always
+    image: postgres:16-alpine
+    volumes:
+      - /home/{{ansible_user}}/tandoor/postgresql:/var/lib/postgresql/data
+    environment:
+      - TZ=Europe/Warsaw
+    env_file:
+      - /home/{{ansible_user}}/tandoor/.env
+    networks:
+      - {{tandoor_network_name}}
+    deploy:
+      resources:
+        limits:
+          memory: {{tandoor_db_memory_limit}}
+        reservations:
+          memory: {{tandoor_db_memory_reservation}}
+ 
+
+  web_recipes:
+    restart: always
+    image: vabene1111/recipes:2.7.12
+    env_file:
+      - /home/{{ansible_user}}/tandoor/.env
+    volumes:
+      - /home/{{ansible_user}}/tandoor/staticfiles:/opt/recipes/staticfiles
+      - /home/{{ansible_user}}/tandoor/mediafiles:/opt/recipes/mediafiles
+    environment:
+      - TZ=Europe/Warsaw
+    depends_on:
+      - {{tandoor_db_app_name}}
+    networks:
+      - {{traefik_network_name}}
+      - {{tandoor_network_name}}
+    deploy:
+      resources:
+        limits:
+          memory: {{tandoor_memory_limit}}
+        reservations:
+          memory: {{tandoor_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{tandoor_app_name}}.rule=Host(`{{tandoor_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{tandoor_app_name}}.loadbalancer.server.port={{tandoor_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{tandoor_app_name}}.tls=true"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+        - "traefik.http.routers.{{tandoor_app_name}}.entrypoints=websecure"
+
+networks:
+  {{tandoor_network_name}}:
+    driver: overlay 
+    attachable: true
+    name: {{tandoor_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+
+volumes:
+  nginx_config:
+  {{tandoor_volume_name}}:
+  staticfiles:
+  mediafiles:

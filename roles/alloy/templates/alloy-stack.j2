@@ -1,0 +1,49 @@
+version: "3.5"
+
+
+services:
+  {{alloy_app_name}}:
+    image: grafana/alloy:v1.23.0
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:{{alloy_target_port}}
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    networks:
+      - {{traefik_network_name}}
+      - {{alloy_network_name}}
+    volumes:
+      - /home/{{ansible_user}}/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - {{alloy_volume_name}}:/var/lib/alloy/data
+    environment:
+      - TZ={{default_timezone}}
+    deploy:
+      mode: global  # one log shipper per node
+      resources:
+        limits:
+          memory: {{alloy_memory_limit}}
+        reservations:
+          memory: {{alloy_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{alloy_app_name}}.rule=Host(`{{alloy_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{alloy_app_name}}.loadbalancer.server.port={{alloy_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{alloy_app_name}}.tls=true"
+        - "traefik.http.routers.{{alloy_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+
+networks:
+  {{alloy_network_name}}:
+    driver: overlay
+    attachable: true
+    name: {{alloy_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+
+volumes:
+  {{alloy_volume_name}}:
+    driver: {{filesystem_driver}}

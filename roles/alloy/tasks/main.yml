@@ -1,0 +1,42 @@
+---
+- name: Verify stacks directory exists (on first swarm node)
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/stacks"
+    state: directory
+    mode: "0700"
+
+- name: Verify alloy directory exists
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/alloy"
+    state: directory
+    mode: "0755"
+
+- name: Create alloy config
+  ansible.builtin.template:
+    src: "config.alloy.j2"
+    dest: "/home/{{ ansible_user }}/alloy/config.alloy"
+    mode: "0644"
+  register: alloy_config
+
+- name: Create docker-compose stack file (on first swarm node)
+  ansible.builtin.template:
+    src: "{{ alloy_app_name }}-stack.j2"
+    dest: "/home/{{ ansible_user }}/stacks/{{ alloy_app_name }}-stack.yml"
+    mode: "0600"
+
+- name: Deploy stack from a compose file (on first swarm node)
+  when: inventory_hostname == groups['swarm_managers'][0]
+  community.docker.docker_stack:
+    state: present
+    name: "{{ alloy_app_name }}"
+    compose:
+      - "/home/{{ ansible_user }}/stacks/{{ alloy_app_name }}-stack.yml"
+
+# A bind-mounted config change does not change the service spec, so Swarm
+# would keep running Alloy with the old config.
+- name: Restart alloy to pick up a changed config
+  when:
+    - alloy_config.changed
+    - inventory_hostname == groups['swarm_managers'][0]
+  ansible.builtin.command: docker service update --force {{ alloy_app_name }}_{{ alloy_app_name }}
+  changed_when: true

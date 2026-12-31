@@ -1,0 +1,47 @@
+version: "3.5"
+
+services:
+  {{audiobookshelf_app_name}}:
+    image: ghcr.io/advplyr/audiobookshelf:3.0.1
+    networks:
+      - {{traefik_network_name}}
+      - {{audiobookshelf_network_name}}
+    volumes:
+      - {{audiobookshelf_volume_name}}:/config
+      - /media/Emby/Audiobooks/metadata:/metadata
+      - /media/Emby/Podcasts:/podcasts
+      - /media/Emby/Audiobooks:/audiobooks
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Warsaw
+    deploy:
+      resources:
+        limits:
+          memory: {{audiobookshelf_memory_limit}}
+        reservations:
+          memory: {{audiobookshelf_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{audiobookshelf_app_name}}.rule=Host(`{{audiobookshelf_app_name}}.{{app_swarm_domain_name}}`) || Host(`{{audiobookshelf_app_name}}.cloufish.xyz`)"
+        - "traefik.http.services.{{audiobookshelf_app_name}}.loadbalancer.server.port={{audiobookshelf_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{audiobookshelf_app_name}}.tls=true"
+        - "traefik.http.routers.{{audiobookshelf_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true"
+ 
+
+networks:
+  {{audiobookshelf_network_name}}:
+    driver: overlay 
+    attachable: true
+    name: {{audiobookshelf_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+
+volumes: 
+  {{audiobookshelf_volume_name}}:
+    driver: {{filesystem_driver}} 
+

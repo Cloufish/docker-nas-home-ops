@@ -1,0 +1,38 @@
+version: "3.5"
+
+# Read-only view of the Docker API for n8n's "Container check" workflow: which
+# Swarm services and compose containers are running. Only GET requests to the
+# sections switched on below get through; anything that changes state (POST,
+# DELETE, exec) is refused, so n8n can look but not touch. Restarts go through
+# the "SSH Swarm" Ansible wrapper instead. Reachable only on the n8n overlay
+# network, at http://{{docker_socket_proxy_app_name}}:2375, never through Traefik.
+services:
+  {{docker_socket_proxy_app_name}}:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    networks:
+      - {{n8n_network_name}}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - POST=0
+      - CONTAINERS=1
+      - SERVICES=1
+      - TASKS=1
+      - NODES=1
+      - INFO=1
+      - VERSION=1
+      - PING=1
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager  # services and tasks are only visible on a manager
+      resources:
+        limits:
+          memory: {{docker_socket_proxy_memory_limit}}
+        reservations:
+          memory: {{docker_socket_proxy_memory_reservation}}
+
+networks:
+  {{n8n_network_name}}:
+    external: true
+    name: {{n8n_network_name}}

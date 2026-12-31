@@ -1,0 +1,9 @@
+---
+# Start at the "min" profile so CI catches load and syntax errors now.
+# Raise to "basic" once task/play names and jinja spacing are cleaned up.
+profile: min
+
+exclude_paths:
+  - .github/
+  - .claude/
+  - secrets.yml

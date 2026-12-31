@@ -1,0 +1,56 @@
+---
+name: Perform basic linting
+on:
+  # Other branches are linted through their pull request; pushing them too doubled every run
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer commit on a pull request makes the running lint outdated
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The linters only read the checkout
+permissions:
+  contents: read
+
+# One job for all checks: GitHub bills every job as at least a full minute, and most of these take
+# seconds. `!cancelled()` runs the later checks even when an earlier one failed.
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: .github/requirements-ci.txt
+      - name: Install yamllint and zizmor
+        run: pip install -r .github/requirements-ci.txt
+      - name: Run yamllint
+        if: ${{ !cancelled() }}
+        run: yamllint --format github -c .yamllint.yaml .
+      - name: Run zizmor (workflow security)
+        if: ${{ !cancelled() }}
+        run: zizmor --no-progress .github/workflows
+        env:
+          GH_TOKEN: ${{ github.token }}  # looks up known vulnerable actions
+      - name: Run actionlint
+        if: ${{ !cancelled() }}
+        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816  # v2.3.0
+      - name: Run markdownlint
+        if: ${{ !cancelled() }}
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7  # v25.1.0
+        with:
+          globs: '**/*.md'
+      - name: Run shellcheck
+        if: ${{ !cancelled() }}
+        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38  # 2.0.0

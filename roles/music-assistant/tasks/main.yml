@@ -1,0 +1,39 @@
+---
+- name: Verify stacks directory exists
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/stacks"
+    state: directory
+    mode: "0700"
+
+- name: Verify music-assistant data directory exists
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/music-assistant/data"
+    state: directory
+    mode: "0755"
+
+- name: Create docker-compose file
+  ansible.builtin.template:
+    src: "{{ music_assistant_app_name }}-stack.j2"
+    dest: "/home/{{ ansible_user }}/stacks/{{ music_assistant_app_name }}-stack.yml"
+    mode: "0600"
+
+- name: Verify Traefik dynamic configuration directory exists
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/traefik/configuration"
+    state: directory
+    mode: "0755"
+
+- name: Create Traefik route for music-assistant
+  ansible.builtin.template:
+    src: "traefik-route.yml.j2"
+    dest: "/home/{{ ansible_user }}/traefik/configuration/{{ music_assistant_app_name }}.yml"
+    mode: "0644"
+
+- name: Deploy music-assistant with docker compose
+  when: inventory_hostname == groups['swarm_managers'][0]
+  community.docker.docker_compose_v2:
+    state: present
+    project_name: "{{ music_assistant_app_name }}"
+    project_src: "/home/{{ ansible_user }}/stacks/"
+    files:
+      - "{{ music_assistant_app_name }}-stack.yml"

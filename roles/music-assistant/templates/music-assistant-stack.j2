@@ -1,0 +1,23 @@
+# Plain docker compose, not a Swarm stack: Music Assistant needs the host
+# network to discover players (mDNS) and for Squeezelite/Slimproto (port 3483)
+# and audio streams to reach them.
+services:
+  {{music_assistant_app_name}}:
+    container_name: {{music_assistant_app_name}}
+    image: ghcr.io/music-assistant/server:2.11.2
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /home/{{ansible_user}}/music-assistant/data:/data
+      # PodFetch downloads, for the "Filesystem (local disk)" provider
+      - /media/Emby/Podcasts:/media/podcasts:ro
+      - /media/Emby/Muzyka:/media/music:ro
+      - /media/Emby/Audiobooks:/media/audiobooks:ro
+    environment:
+      - TZ={{default_timezone}}
+    deploy:
+      resources:
+        limits:
+          memory: {{music_assistant_memory_limit}}
+        reservations:
+          memory: {{music_assistant_memory_reservation}}

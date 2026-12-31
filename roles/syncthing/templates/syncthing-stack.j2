@@ -1,0 +1,53 @@
+version: "3.5"
+
+services:
+  {{syncthing_app_name}}:
+    image: lscr.io/linuxserver/syncthing:2.2.0
+    networks:
+      - {{traefik_network_name}}
+      - {{syncthing_network_name}}
+    ports:
+      - "{{app_default_port}}"
+      - 22000:22000/tcp # TCP file transfers
+      - 22000:22000/udp # QUIC file transfers
+      - 21027:21027/udp # Receive local discovery broadcasts
+    volumes:
+      - {{syncthing_volume_name}}:/config
+      - /media/Immersion/:/source/Immersion
+      - /media/Emby/:/source/Emby
+    environment:
+      - PUID=1000
+      - PGID=1000
+    deploy:
+      resources:
+        limits:
+          memory: {{syncthing_memory_limit}}
+        reservations:
+          memory: {{syncthing_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{syncthing_app_name}}.rule=Host(`{{syncthing_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{syncthing_app_name}}.loadbalancer.server.port={{syncthing_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{syncthing_app_name}}.tls=true"
+        - "traefik.http.routers.{{syncthing_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+ 
+
+networks:
+  {{syncthing_network_name}}:
+    driver: overlay 
+    attachable: true
+    name: {{syncthing_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+
+volumes: 
+  {{syncthing_volume_name}}:
+    driver: {{filesystem_driver}} 
+  {{dev_shared_volume_name}}:
+    driver: {{filesystem_driver}} 
+
+

@@ -1,0 +1,75 @@
+---
+- name: Verify stacks directory exists (on first swarm node)
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/stacks"
+    state: directory
+    mode: "0700"
+
+# - name: Download NVIDIA GPG key and save it
+#   ansible.builtin.command:
+#     cmd: curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+
+# - name: Add NVIDIA container toolkit repository to sources list
+#   ansible.builtin.command:
+#     cmd: curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+
+# - name: Install Nvidia Container Toolkit
+#   become: true
+#   become_method: sudo
+#   apt:
+#     pkg:
+#     - nvidia-container-toolkit
+#     state: latest
+#     force_apt_get: true
+#     update_cache: yes
+
+# - name: Set docker runtime for nvidia-container-toolki
+#   become: true
+#   become_method: sudo
+#   ansible.builtin.command:
+#     cmd: nvidia-ctk runtime configure --runtime=docker
+
+# - name: Restart Docker
+#   ansible.builtin.systemd:
+#     name: docker
+#     state: restarted
+
+- name: Create a volume called {{jellyfin_volume_name}} if it doesn't exist
+  community.docker.docker_volume:
+    name: "{{ jellyfin_volume_name }}"
+    state: present
+
+# linuxserver images only run init scripts that are owned by root
+- name: Verify jellyfin custom init directory exists (on first swarm node)
+  become: true
+  become_method: sudo
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/jellyfin/custom-cont-init.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy init script that hands the transcode tmpfs to Jellyfin (on first swarm node)
+  become: true
+  become_method: sudo
+  ansible.builtin.copy:
+    src: 10-transcodes-owner.sh
+    dest: "/home/{{ ansible_user }}/jellyfin/custom-cont-init.d/10-transcodes-owner.sh"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create docker-compose stack file (on first swarm node)
+  ansible.builtin.template:
+    src: "{{ jellyfin_app_name }}-stack.j2"
+    dest: "/home/{{ ansible_user }}/stacks/{{ jellyfin_app_name }}-stack.yml"
+    mode: "0600"
+
+- name: Deploy stack from a compose file (on first swarm node)
+  when: inventory_hostname == groups['swarm_managers'][0]
+  community.docker.docker_stack:
+    state: present
+    name: "{{ jellyfin_app_name }}"
+    compose:
+      - "/home/{{ ansible_user }}/stacks/{{ jellyfin_app_name }}-stack.yml"

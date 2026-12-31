@@ -1,0 +1,38 @@
+---
+- name: Verify stacks directory exists (on first swarm node)
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/stacks"
+    state: directory
+    mode: "0700"
+
+- name: "Verify {{ item }} volume path (on first swarm node)"
+  become: true
+  become_method: sudo
+  ansible.builtin.file:
+    path: "{{ gluster_mount_path }}/docker-volumes/{{ item }}"
+    state: directory
+  loop:
+    - "{{ n8n_volume_name }}"
+    - "{{ n8n_db_volume_name }}"
+
+- name: Create docker volumes if they don't exist
+  community.docker.docker_volume:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - "{{ n8n_volume_name }}"
+    - "{{ n8n_db_volume_name }}"
+
+- name: Create docker-compose stack file (on first swarm node)
+  ansible.builtin.template:
+    src: "{{ n8n_app_name }}-stack.j2"
+    dest: /home/{{ ansible_user }}/stacks/{{ n8n_app_name }}-stack.yml
+    mode: "0600"
+
+- name: Deploy stack from a compose file (on first swarm node)
+  when: inventory_hostname == groups['swarm_managers'][0]
+  community.docker.docker_stack:
+    state: present
+    name: "{{ n8n_app_name }}"
+    compose:
+      - /home/{{ ansible_user }}/stacks/{{ n8n_app_name }}-stack.yml

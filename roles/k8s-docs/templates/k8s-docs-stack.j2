@@ -1,0 +1,36 @@
+version: '3'
+
+services:
+  {{k8s_docs_app_name}}:
+    image: nginx:1.31.11    
+    networks:
+      - {{traefik_network_name}}
+      - {{k8s_docs_network_name}}
+    volumes:
+      - /home/{{ansible_user}}/books/{{k8s_docs_app_name}}/public:/usr/share/nginx/html:ro
+    deploy:
+      resources:
+        limits:
+          memory: {{k8s_docs_memory_limit}}
+        reservations:
+          memory: {{k8s_docs_memory_reservation}}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.{{k8s_docs_app_name}}.rule=Host(`{{k8s_docs_app_name}}.{{app_swarm_domain_name}}`)"
+        - "traefik.http.services.{{k8s_docs_app_name}}.loadbalancer.server.port={{k8s_docs_target_port}}"
+        - "traefik.docker.network={{traefik_network_name}}"
+        - "io.portainer.accesscontrol.users=admin"
+        - "traefik.http.routers.{{k8s_docs_app_name}}.tls=true"
+        - "traefik.http.routers.{{k8s_docs_app_name}}.entrypoints=websecure"
+        - "traefik.docker.lbswarm=true" # Disables load-balancing in Traefik and delegates it to Docker Swarm
+ 
+
+networks:
+  {{k8s_docs_network_name}}:
+    driver: overlay 
+    attachable: true
+    name: {{k8s_docs_network_name}}
+  {{traefik_network_name}}:
+    external: true
+    name: {{traefik_network_name}}
+

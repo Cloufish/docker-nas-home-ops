@@ -1,0 +1,26 @@
+version: "3.5"
+
+
+services:
+  {{node_exporter_app_name}}:
+    image: quay.io/prometheus/node-exporter:v1.13.1
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:{{node_exporter_port}}
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|var/lib/docker/.+|var/lib/containerd/.+)($$|/)
+    networks:
+      - hostnet  # host network: real interface stats, reachable at <node>:{{node_exporter_port}}
+    volumes:
+      - /:/host:ro,rslave
+    deploy:
+      mode: global  # one exporter per node
+      resources:
+        limits:
+          memory: {{node_exporter_memory_limit}}
+        reservations:
+          memory: {{node_exporter_memory_reservation}}
+
+networks:
+  hostnet:
+    external: true
+    name: host

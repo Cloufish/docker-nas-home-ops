@@ -1,0 +1,16 @@
+# Traefik file-provider route: Music Assistant runs on the host network, so the
+# Swarm provider cannot see it.
+http:
+  routers:
+    {{music_assistant_app_name}}:
+      entryPoints:
+        - websecure
+      rule: "Host(`{{music_assistant_app_name}}.{{app_swarm_domain_name}}`)"
+      tls: {}
+      service: {{music_assistant_app_name}}
+  services:
+    {{music_assistant_app_name}}:
+      loadBalancer:
+        servers:
+          - url: "http://{{ansible_default_ipv4.address}}:{{music_assistant_port}}"
+        passHostHeader: true

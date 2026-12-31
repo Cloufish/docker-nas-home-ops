@@ -1,0 +1,4 @@
+---
+# Read by markdownlint-cli2 in the lint workflow
+# Long lines are fine, matching line-length: disable in .yamllint.yaml
+MD013: false

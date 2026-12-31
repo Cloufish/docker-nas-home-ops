@@ -2,7 +2,7 @@ version: "3.5"
 services:
   {{tandoor_db_app_name}}:
     restart: always
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     volumes:
       - /home/{{ansible_user}}/tandoor/postgresql:/var/lib/postgresql/data
     environment:
